@@ -84,8 +84,6 @@ a{color:inherit}
 .orn-skull{width:104px}
 .orn-boots{width:196px}
 .orn-dua-tengkorak{width:178px;max-width:72vw}
-.orn-set-horrorpunk{width:250px;max-width:78vw;
-  filter:drop-shadow(0 0 14px rgba(235,235,235,.22)) drop-shadow(0 14px 22px rgba(0,0,0,.65))}
 .orn-bank{width:110px}
 .wire-img.vine,.wire-mini.vine{background-image:url(assets/div-sulur.webp)}
 .wire-img.studs,.wire-mini.studs{background-image:url(assets/div-paku.webp)}
@@ -296,12 +294,13 @@ h2.title{font-family:"Pirata One",serif;font-weight:400;font-size:clamp(38px,10v
 .gallery button.wide img{aspect-ratio:16/10}
 .gallery button:hover img{transform:scale(1.04);filter:grayscale(1) contrast(1.12) brightness(1.05)}
 
-.swatches{display:flex;justify-content:center;gap:12px;margin:28px auto 6px;flex-wrap:wrap}
+.swatches{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
+  max-width:440px;margin:36px auto 8px}
 .sw{text-align:center}
-.sw i{display:block;width:58px;height:58px;border:1px solid var(--line);
+.sw i{display:block;width:100%;aspect-ratio:1;border:1px solid var(--line);
   box-shadow:inset 0 0 0 3px rgba(0,0,0,.35)}
 .sw span{display:block;font-family:"Special Elite",monospace;font-size:11px;
-  letter-spacing:.1em;color:var(--gray);margin-top:8px;max-width:74px}
+  letter-spacing:.1em;line-height:1.55;color:var(--gray);margin-top:10px;min-height:34px}
 
 .bank .bank-name{font-family:"Pirata One",serif;font-size:27px}
 .bank .acc{font-family:"Special Elite",monospace;font-size:clamp(21px,6vw,26px);
@@ -474,9 +473,7 @@ form.rsvp .btn{width:100%}
     </div>
   </section>
 
-  <div class="div-emblem" aria-hidden="true"><span class="rule"></span><img class="anim-pulse" style="width:78px" src="assets/div-hati-duri.webp" alt="" aria-hidden="true" loading="lazy"><span class="rule r"></span></div>
-
-  <section>
+  <section style="padding-top:10px">
     <div class="reveal">
       <p class="kicker">Mempelai</p>
       <h2 class="title">Dua Jiwa, Satu Ikatan</h2>
@@ -657,7 +654,6 @@ form.rsvp .btn{width:100%}
       <h2 class="title">Shades of Denim</h2>
       <p class="lead">Kami akan sangat senang apabila Bapak/Ibu/Saudara/i berkenan hadir
         mengenakan busana bernuansa denim atau biru navy.</p>
-      <img class="orn orn-set-horrorpunk anim-float" style="margin-top:26px;margin-bottom:26px" src="assets/orn-set-horrorpunk.webp" alt="Contoh busana horrorpunk hitam putih: jaket kulit hitam, celana hitam, dan boots Doc Martens hitam" loading="lazy">
       <div class="swatches" aria-label="Pilihan warna dress code">
         <div class="sw"><i style="background:#2E4057"></i><span>Denim Gelap</span></div>
         <div class="sw"><i style="background:#4A6FA5"></i><span>Denim</span></div>
