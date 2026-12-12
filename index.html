@@ -794,6 +794,7 @@ form.rsvp .btn{width:100%}
 </div>
 <audio id="bgm" src="https://cdn.jsdelivr.net/gh/yokagustiyadidev/undanganmisfits@main/assets/hybrid-moments.mp3" loop preload="auto"></audio>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function(){
   "use strict";
@@ -1125,8 +1126,45 @@ form.rsvp .btn{width:100%}
     if (e.key === "Escape" && lightbox.classList.contains("show")) closeLightbox();
   });
 
-  /* RSVP + wishes (in-session) */
+  /* RSVP + ucapan real-time (Supabase) */
   var form = $("#rsvpForm"), wishList = $("#wishList");
+  var sb = (window.supabase && window.supabase.createClient)
+    ? window.supabase.createClient(
+        "https://weztxqlugubfpxiugsya.supabase.co",
+        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndlenR4cWx1Z3ViZnB4aXVnc3lhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcwNDUwODYsImV4cCI6MjExMjYyMTA4Nn0.wiI5-JWEs5KexK8ujwpi6yhIdQGlkPrYQ-qwClAuQ5I")
+    : null;
+  var seenWish = {};
+  function renderWish(row){
+    if (!row || (row.id != null && seenWish[row.id])) return null;
+    if (row.id != null) seenWish[row.id] = true;
+    var empty = $("#wishEmpty");
+    if (empty) empty.remove();
+    var card = document.createElement("div");
+    card.className = "wish";
+    var who = document.createElement("div"); who.className = "who";
+    var b = document.createElement("b"); b.textContent = row.nama || "";
+    who.appendChild(b);
+    if (row.hadir) {
+      var tag = document.createElement("span"); tag.className = "tag"; tag.textContent = row.hadir;
+      who.appendChild(tag);
+    }
+    var p = document.createElement("p"); p.textContent = row.pesan || "";
+    card.appendChild(who); card.appendChild(p);
+    wishList.insertBefore(card, wishList.firstChild);
+    return card;
+  }
+  if (sb) {
+    sb.from("ucapan").select("id,nama,pesan,hadir,jumlah,dibuat")
+      .order("dibuat", { ascending: false }).limit(200)
+      .then(function(res){
+        if (res.error) return;
+        (res.data || []).slice().reverse().forEach(function(row){ renderWish(row); });
+      });
+    sb.channel("ucapan-realtime")
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "ucapan" },
+        function(payload){ renderWish(payload.new); })
+      .subscribe();
+  }
   form.addEventListener("submit", function(e){
     e.preventDefault();
     var name = $("#fName").value.trim();
@@ -1134,20 +1172,21 @@ form.rsvp .btn{width:100%}
     var attend = (form.querySelector('input[name="attend"]:checked') || {}).value || "Hadir";
     if (!name) { showToast("Mohon isi nama terlebih dahulu"); $("#fName").focus(); return; }
     if (!msg) { showToast("Mohon tulis ucapan dan doa"); $("#fMsg").focus(); return; }
-    var empty = $("#wishEmpty");
-    if (empty) empty.remove();
-    var card = document.createElement("div");
-    card.className = "wish";
-    var who = document.createElement("div"); who.className = "who";
-    var b = document.createElement("b"); b.textContent = name;
-    var tag = document.createElement("span"); tag.className = "tag"; tag.textContent = attend;
-    who.appendChild(b); who.appendChild(tag);
-    var p = document.createElement("p"); p.textContent = msg;
-    card.appendChild(who); card.appendChild(p);
-    wishList.insertBefore(card, wishList.firstChild);
-    $("#fMsg").value = "";
-    showToast("Terima kasih, ucapan terkirim");
-    card.scrollIntoView({ behavior: "smooth", block: "center" });
+    function done(row){
+      var card = renderWish(row);
+      $("#fMsg").value = "";
+      showToast("Terima kasih, ucapan terkirim");
+      if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    if (!sb) { done({ nama: name, pesan: msg, hadir: attend }); return; }
+    var btn = form.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    sb.from("ucapan").insert({ nama: name, pesan: msg, hadir: attend }).select().single()
+      .then(function(res){
+        if (btn) btn.disabled = false;
+        if (res.error) { showToast("Ucapan gagal terkirim, coba lagi"); return; }
+        done(res.data);
+      });
   });
 })();
 </script>
