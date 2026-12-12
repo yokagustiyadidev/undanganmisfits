@@ -153,7 +153,7 @@ a{color:inherit}
   .amp-divider,.music-btn.playing svg,.hero .names-horror,.closing .names-horror,
   .anim-float,.anim-float-sway,.anim-sway,.anim-pulse,.anim-flap,.anim-shine,.anim-bob,.corner-orn,
   .story::before,.chapter::before,
-  .closing .hatur-orn.flip,
+  .closing .hatur-orn.flip,.sampurasun-orn.flip,
   .bg-motifs img{
     animation:none!important}
 }
@@ -227,7 +227,11 @@ h2.title{font-family:"Pirata One",serif;font-weight:400;font-size:clamp(38px,10v
 .bat-canvas{position:fixed;inset:0;z-index:57;pointer-events:none}
 
 .hero{padding-top:70px}
-.sunda{font-family:"Noto Sans Sundanese",sans-serif;font-size:26px;letter-spacing:.06em;color:var(--bone)}
+.sampurasun-row{display:flex;align-items:center;justify-content:center;
+  gap:clamp(6px,2vw,16px)}
+.sampurasun{font-family:"Pirata One",serif;font-weight:400;font-size:clamp(30px,8.5vw,44px);line-height:1.1;text-align:center;color:var(--bone);white-space:nowrap}
+.sampurasun-orn{width:clamp(62px,18vw,100px);height:auto;flex:none}
+.sampurasun-orn.flip{transform:scaleX(-1);animation:floatyFlip 5.2s ease-in-out infinite}
 .hero .names-horror{font-size:clamp(46px,13vw,72px);margin-top:6px}
 .hero .amp{display:block;font-size:.62em;color:#000;margin:0}
 .salam{font-family:"Pirata One",serif;font-size:26px;margin-top:26px}
@@ -470,8 +474,11 @@ form.rsvp .btn{width:100%}
 
   <section class="hero">
     <div class="reveal">
-      <p class="sunda" lang="su">ᮞᮙ᮪ᮕᮥᮛᮞᮥᮔ᮪</p>
-      <p class="kicker" style="margin-top:6px">Sampurasun</p>
+      <div class="sampurasun-row">
+        <img class="sampurasun-orn anim-float" src="https://cdn.jsdelivr.net/gh/yokagustiyadidev/undanganmisfits@main/assets/orn-sosok-bersayap.webp" alt="" aria-hidden="true">
+        <p class="sampurasun">Sampurasun</p>
+        <img class="sampurasun-orn flip" src="https://cdn.jsdelivr.net/gh/yokagustiyadidev/undanganmisfits@main/assets/orn-sosok-bersayap.webp" alt="" aria-hidden="true">
+      </div>
       <p class="kicker" style="margin-top:26px">The Wedding Of</p>
       <div class="orn-row" style="margin-top:16px;margin-bottom:16px" aria-hidden="true">
         <span class="rule"></span>
