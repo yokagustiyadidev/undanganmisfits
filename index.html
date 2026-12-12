@@ -224,6 +224,7 @@ h2.title{font-family:"Pirata One",serif;font-weight:400;font-size:clamp(38px,10v
 .cover-top{position:absolute;top:0;left:0;right:0;z-index:2;text-align:center;
   padding:calc(26px + env(safe-area-inset-top,0px)) 28px 0}
 .cover-top .kicker{color:var(--bone-dim)}
+.bat-canvas{position:fixed;inset:0;z-index:57;pointer-events:none}
 
 .hero{padding-top:70px}
 .sunda{font-family:"Noto Sans Sundanese",sans-serif;font-size:26px;letter-spacing:.06em;color:var(--bone)}
@@ -812,9 +813,171 @@ form.rsvp .btn{width:100%}
   }
   audio.addEventListener("play", setPlayingUI);
   audio.addEventListener("pause", setPlayingUI);
+
+  /* kawanan kelelawar menyembur saat undangan dibuka (canvas 2D ringan) */
+  function launchBats(){
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var W = window.innerWidth, H = window.innerHeight;
+    if (!W || !H) return;
+    var canvas = document.createElement("canvas");
+    canvas.className = "bat-canvas";
+    canvas.setAttribute("aria-hidden", "true");
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+    document.body.appendChild(canvas);
+    var ctx = canvas.getContext("2d");
+    if (!ctx) { canvas.remove(); return; }
+    ctx.scale(dpr, dpr);
+
+    var count = W < 480 ? 28 : 34;
+    var bats = [];
+    for (var i = 0; i < count; i++) {
+      var depth = Math.pow(Math.random(), 1.35); /* 0 jauh .. 1 dekat */
+      var size = 13 + depth * 43; /* setengah lebar sayap, px */
+      var x0 = W / 2 + (Math.random() + Math.random() - 1) * W * 0.17;
+      bats.push({
+        x: x0,
+        y: H + size * 0.8 + Math.random() * 46,
+        vx: (Math.random() * 2 - 1) * (36 + depth * 96) + (x0 - W / 2) * 0.38,
+        vy: -(H * (0.40 + depth * 0.21) + 60),
+        size: size,
+        depth: depth,
+        delay: Math.pow(Math.random(), 1.55) * 0.68,
+        phase: Math.random() * Math.PI * 2,
+        flapSpeed: 15 - depth * 5 + Math.random() * 3,
+        wanderFreq: 1.6 + Math.random() * 2.2,
+        seed: Math.random() * Math.PI * 2,
+        alpha: 0.58 + depth * 0.42
+      });
+    }
+    bats.sort(function(a, b){ return a.size - b.size; });
+
+    /* siluet horrorpunk: hitam pekat, outline putih tulang, sayap runcing
+       bergerigi + garis rusuk seperti ornamen kelelawar undangan */
+    function drawBat(b, f){
+      var s = b.size;
+      var tipY = -0.22 - f * 0.55;
+      var topY = -0.36 - f * 0.32;
+      var shY = -0.38 - f * 0.13;
+      var p1y = 0.24 + f * 0.30, v1y = 0.02 + f * 0.20;
+      var p2y = 0.34 + f * 0.24, v2y = 0.10 + f * 0.14;
+      var p3y = 0.36 + f * 0.12;
+      ctx.beginPath();
+      ctx.moveTo(1, tipY);
+      ctx.quadraticCurveTo(0.78, topY - 0.10, 0.48, shY);
+      ctx.lineTo(0.20, -0.28);
+      ctx.lineTo(0.14, -0.62); /* telinga lancip panjang */
+      ctx.lineTo(0.055, -0.38);
+      ctx.lineTo(0, -0.44);
+      ctx.lineTo(-0.055, -0.38);
+      ctx.lineTo(-0.14, -0.62);
+      ctx.lineTo(-0.20, -0.28);
+      ctx.lineTo(-0.48, shY);
+      ctx.quadraticCurveTo(-0.78, topY - 0.10, -1, tipY);
+      /* tepi bawah sayap: selaput cekung bergerigi runcing */
+      ctx.quadraticCurveTo(-0.95, v1y + 0.06, -0.84, p1y);
+      ctx.quadraticCurveTo(-0.68, v1y, -0.52, p2y);
+      ctx.quadraticCurveTo(-0.36, v2y, -0.20, p3y);
+      ctx.quadraticCurveTo(-0.10, 0.14, 0, 0.48); /* ekor runcing */
+      ctx.quadraticCurveTo(0.10, 0.14, 0.20, p3y);
+      ctx.quadraticCurveTo(0.36, v2y, 0.52, p2y);
+      ctx.quadraticCurveTo(0.68, v1y, 0.84, p1y);
+      ctx.quadraticCurveTo(0.95, v1y + 0.06, 1, tipY);
+      ctx.closePath();
+      ctx.fillStyle = "#050505";
+      ctx.fill();
+      ctx.lineWidth = 1.15 / s;
+      ctx.strokeStyle = "rgba(242,239,232," + (0.55 + b.depth * 0.37).toFixed(2) + ")";
+      ctx.lineJoin = "round";
+      ctx.stroke();
+      /* rusuk sayap ala ukiran */
+      ctx.beginPath();
+      ctx.moveTo(0.16, -0.18); ctx.lineTo(0.97, tipY + 0.04);
+      ctx.moveTo(0.16, -0.14); ctx.lineTo(0.83, p1y - 0.03);
+      ctx.moveTo(0.15, -0.08); ctx.lineTo(0.52, p2y - 0.03);
+      ctx.moveTo(-0.16, -0.18); ctx.lineTo(-0.97, tipY + 0.04);
+      ctx.moveTo(-0.16, -0.14); ctx.lineTo(-0.83, p1y - 0.03);
+      ctx.moveTo(-0.15, -0.08); ctx.lineTo(-0.52, p2y - 0.03);
+      ctx.lineWidth = 0.8 / s;
+      ctx.strokeStyle = "rgba(242,239,232,.30)";
+      ctx.stroke();
+      /* mata celah miring + taring kecil untuk yang dekat/besar */
+      if (s > 26) {
+        ctx.beginPath();
+        ctx.moveTo(-0.095, -0.205); ctx.lineTo(-0.032, -0.255);
+        ctx.moveTo(0.095, -0.205); ctx.lineTo(0.032, -0.255);
+        ctx.lineWidth = 1.7 / s;
+        ctx.lineCap = "round";
+        ctx.strokeStyle = "rgba(242,239,232,.92)";
+        ctx.stroke();
+        if (s > 36) {
+          ctx.fillStyle = "rgba(242,239,232,.92)";
+          ctx.beginPath();
+          ctx.moveTo(-0.052, -0.12); ctx.lineTo(-0.026, -0.12); ctx.lineTo(-0.04, -0.03);
+          ctx.closePath(); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(0.052, -0.12); ctx.lineTo(0.026, -0.12); ctx.lineTo(0.04, -0.03);
+          ctx.closePath(); ctx.fill();
+        }
+      }
+    }
+
+    var start = null, last = null, raf = 0, done = false;
+    function finish(){
+      if (done) return;
+      done = true;
+      if (raf) cancelAnimationFrame(raf);
+      canvas.remove();
+    }
+    var safety = setTimeout(finish, 4200);
+    function frame(now){
+      if (done) return;
+      if (start === null) { start = now; last = now; }
+      var t = (now - start) / 1000;
+      var dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      ctx.clearRect(0, 0, W, H);
+      var alive = 0;
+      for (var i = 0; i < bats.length; i++) {
+        var b = bats[i];
+        var age = t - b.delay;
+        if (age < 0) { alive++; continue; }
+        if (b.y < -b.size * 1.2 || age > 3.4) continue;
+        alive++;
+        b.phase += dt * b.flapSpeed;
+        var f = Math.sin(b.phase);
+        /* menyebar acak ke kiri-kanan sambil naik */
+        b.vx += Math.sin(t * b.wanderFreq + b.seed) * 300 * dt;
+        b.vx += (b.x < W / 2 ? -1 : 1) * 34 * dt;
+        b.vx *= (1 - 0.55 * dt);
+        b.x += b.vx * dt;
+        b.y += b.vy * dt + f * 26 * dt;
+        var fadeIn = Math.min(age / 0.14, 1);
+        var fadeOut = Math.min(Math.max(b.y / (H * 0.16), 0), 1);
+        var a = b.alpha * fadeIn * (0.25 + 0.75 * fadeOut);
+        if (a <= 0.01) continue;
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.translate(b.x, b.y);
+        ctx.rotate(Math.max(-0.42, Math.min(0.42, b.vx * 0.0011)) +
+                   Math.sin(t * b.wanderFreq + b.seed) * 0.07);
+        ctx.scale(b.size, b.size);
+        drawBat(b, f);
+        ctx.restore();
+      }
+      if (alive > 0 && t < 3.9) { raf = requestAnimationFrame(frame); }
+      else { clearTimeout(safety); finish(); }
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
   $("#openBtn").addEventListener("click", function(){
     if (opened) return;
     opened = true;
+    launchBats();
     cover.classList.add("open");
     document.documentElement.classList.remove("locked");
     musicBtn.classList.add("show");
