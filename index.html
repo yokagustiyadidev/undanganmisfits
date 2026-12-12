@@ -346,6 +346,18 @@ form.rsvp .btn{width:100%}
 .wish p{color:var(--bone-dim);font-size:15px;margin-top:5px;overflow-wrap:anywhere}
 .wishes .empty{text-align:center;color:var(--gray);font-size:15px;
   border:1px dashed var(--line);padding:26px 18px}
+#wishList{max-height:460px;overflow-y:auto;overscroll-behavior:contain;
+  padding-right:8px;
+  scrollbar-width:thin;scrollbar-color:var(--steel) var(--panel)}
+#wishList::-webkit-scrollbar{width:6px}
+#wishList::-webkit-scrollbar-track{background:var(--panel)}
+#wishList::-webkit-scrollbar-thumb{background:var(--steel);border-radius:3px}
+#wishList.expanded{max-height:none;overflow-y:visible}
+.wish-toggle{display:block;margin:16px auto 0;background:transparent;cursor:pointer;
+  border:1px solid var(--steel);color:var(--bone);
+  font-family:"Special Elite",monospace;font-size:12.5px;letter-spacing:.22em;text-transform:uppercase;
+  padding:12px 26px;transition:background .18s,color .18s}
+.wish-toggle:hover{background:var(--bone);color:var(--black)}
 
 .closing .names-horror{font-size:clamp(42px,12vw,64px);margin-top:8px}
 .closing .hatur-row{display:flex;align-items:center;justify-content:center;
@@ -757,6 +769,7 @@ form.rsvp .btn{width:100%}
         <p class="empty" id="wishEmpty">Belum ada ucapan. Jadilah yang pertama
           memberikan doa untuk Anisa &amp; Iman.</p>
       </div>
+      <button class="wish-toggle" id="wishToggle" type="button" aria-expanded="false">Lihat Semua</button>
     </div>
   </section>
 
@@ -1188,6 +1201,46 @@ form.rsvp .btn{width:100%}
         done(res.data);
       });
   });
+
+      /* ---- Daftar ucapan: gulir sendiri + Lihat Semua ---- */
+      (function(){
+        var list = document.getElementById('wishList');
+        var btn = document.getElementById('wishToggle');
+        if (!list || !btn) return;
+        var expanded = false, paused = false, resumeTimer = null, dir = 1, pos = 0;
+        var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        function pause(){
+          paused = true;
+          if (resumeTimer) clearTimeout(resumeTimer);
+          resumeTimer = setTimeout(function(){ paused = false; pos = list.scrollTop; }, 3500);
+        }
+        ['pointerdown','touchstart','wheel','focusin'].forEach(function(ev){
+          list.addEventListener(ev, pause, { passive: true });
+        });
+        list.addEventListener('mouseenter', function(){ paused = true; if (resumeTimer) clearTimeout(resumeTimer); });
+        list.addEventListener('mouseleave', pause);
+        btn.addEventListener('click', function(){
+          expanded = !expanded;
+          list.classList.toggle('expanded', expanded);
+          btn.textContent = expanded ? 'Tutup' : 'Lihat Semua';
+          btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+          if (!expanded) { list.scrollTop = 0; pos = 0; dir = 1; }
+        });
+        if (!reduce) {
+          (function step(){
+            if (!expanded && !paused && list.scrollHeight > list.clientHeight + 4) {
+              pos += dir * 0.35;
+              var max = list.scrollHeight - list.clientHeight;
+              if (pos >= max) { pos = max; dir = -1; }
+              if (pos <= 0) { pos = 0; dir = 1; }
+              list.scrollTop = pos;
+            } else {
+              pos = list.scrollTop;
+            }
+            requestAnimationFrame(step);
+          })();
+        }
+      })();
 })();
 </script>
 </body>
