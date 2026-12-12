@@ -814,116 +814,154 @@ form.rsvp .btn{width:100%}
   audio.addEventListener("play", setPlayingUI);
   audio.addEventListener("pause", setPlayingUI);
 
-  /* kawanan kelelawar menyembur saat undangan dibuka (canvas 2D ringan) */
+  /* tirai kelelawar: kawanan menyembur memenuhi layar sesaat, lalu
+     menyebar beterbangan keluar dan undangan terbuka di baliknya.
+     Sprite digambar sekali (12 fase kepak x 2 kedalaman) lalu di-stamp
+     dengan drawImage, jadi ratusan kelelawar tetap ringan di HP. */
   function launchBats(){
-    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
     var W = window.innerWidth, H = window.innerHeight;
-    if (!W || !H) return;
+    if (!W || !H) return false;
     var canvas = document.createElement("canvas");
     canvas.className = "bat-canvas";
     canvas.setAttribute("aria-hidden", "true");
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
     canvas.style.width = W + "px";
     canvas.style.height = H + "px";
     document.body.appendChild(canvas);
     var ctx = canvas.getContext("2d");
-    if (!ctx) { canvas.remove(); return; }
+    if (!ctx) { canvas.remove(); return false; }
     ctx.scale(dpr, dpr);
-
-    var count = W < 480 ? 28 : 34;
-    var bats = [];
-    for (var i = 0; i < count; i++) {
-      var depth = Math.pow(Math.random(), 1.35); /* 0 jauh .. 1 dekat */
-      var size = 13 + depth * 43; /* setengah lebar sayap, px */
-      var x0 = W / 2 + (Math.random() + Math.random() - 1) * W * 0.17;
-      bats.push({
-        x: x0,
-        y: H + size * 0.8 + Math.random() * 46,
-        vx: (Math.random() * 2 - 1) * (36 + depth * 96) + (x0 - W / 2) * 0.38,
-        vy: -(H * (0.40 + depth * 0.21) + 60),
-        size: size,
-        depth: depth,
-        delay: Math.pow(Math.random(), 1.55) * 0.68,
-        phase: Math.random() * Math.PI * 2,
-        flapSpeed: 15 - depth * 5 + Math.random() * 3,
-        wanderFreq: 1.6 + Math.random() * 2.2,
-        seed: Math.random() * Math.PI * 2,
-        alpha: 0.58 + depth * 0.42
-      });
-    }
-    bats.sort(function(a, b){ return a.size - b.size; });
 
     /* siluet horrorpunk: hitam pekat, outline putih tulang, sayap runcing
        bergerigi + garis rusuk seperti ornamen kelelawar undangan */
-    function drawBat(b, f){
-      var s = b.size;
+    function batPath(c, f){
       var tipY = -0.22 - f * 0.55;
       var topY = -0.36 - f * 0.32;
       var shY = -0.38 - f * 0.13;
       var p1y = 0.24 + f * 0.30, v1y = 0.02 + f * 0.20;
       var p2y = 0.34 + f * 0.24, v2y = 0.10 + f * 0.14;
       var p3y = 0.36 + f * 0.12;
-      ctx.beginPath();
-      ctx.moveTo(1, tipY);
-      ctx.quadraticCurveTo(0.78, topY - 0.10, 0.48, shY);
-      ctx.lineTo(0.20, -0.28);
-      ctx.lineTo(0.14, -0.62); /* telinga lancip panjang */
-      ctx.lineTo(0.055, -0.38);
-      ctx.lineTo(0, -0.44);
-      ctx.lineTo(-0.055, -0.38);
-      ctx.lineTo(-0.14, -0.62);
-      ctx.lineTo(-0.20, -0.28);
-      ctx.lineTo(-0.48, shY);
-      ctx.quadraticCurveTo(-0.78, topY - 0.10, -1, tipY);
+      c.beginPath();
+      c.moveTo(1, tipY);
+      c.quadraticCurveTo(0.78, topY - 0.10, 0.48, shY);
+      c.lineTo(0.20, -0.28);
+      c.lineTo(0.14, -0.62); /* telinga lancip panjang */
+      c.lineTo(0.055, -0.38);
+      c.lineTo(0, -0.44);
+      c.lineTo(-0.055, -0.38);
+      c.lineTo(-0.14, -0.62);
+      c.lineTo(-0.20, -0.28);
+      c.lineTo(-0.48, shY);
+      c.quadraticCurveTo(-0.78, topY - 0.10, -1, tipY);
       /* tepi bawah sayap: selaput cekung bergerigi runcing */
-      ctx.quadraticCurveTo(-0.95, v1y + 0.06, -0.84, p1y);
-      ctx.quadraticCurveTo(-0.68, v1y, -0.52, p2y);
-      ctx.quadraticCurveTo(-0.36, v2y, -0.20, p3y);
-      ctx.quadraticCurveTo(-0.10, 0.14, 0, 0.48); /* ekor runcing */
-      ctx.quadraticCurveTo(0.10, 0.14, 0.20, p3y);
-      ctx.quadraticCurveTo(0.36, v2y, 0.52, p2y);
-      ctx.quadraticCurveTo(0.68, v1y, 0.84, p1y);
-      ctx.quadraticCurveTo(0.95, v1y + 0.06, 1, tipY);
-      ctx.closePath();
-      ctx.fillStyle = "#050505";
-      ctx.fill();
-      ctx.lineWidth = 1.15 / s;
-      ctx.strokeStyle = "rgba(242,239,232," + (0.55 + b.depth * 0.37).toFixed(2) + ")";
-      ctx.lineJoin = "round";
-      ctx.stroke();
-      /* rusuk sayap ala ukiran */
-      ctx.beginPath();
-      ctx.moveTo(0.16, -0.18); ctx.lineTo(0.97, tipY + 0.04);
-      ctx.moveTo(0.16, -0.14); ctx.lineTo(0.83, p1y - 0.03);
-      ctx.moveTo(0.15, -0.08); ctx.lineTo(0.52, p2y - 0.03);
-      ctx.moveTo(-0.16, -0.18); ctx.lineTo(-0.97, tipY + 0.04);
-      ctx.moveTo(-0.16, -0.14); ctx.lineTo(-0.83, p1y - 0.03);
-      ctx.moveTo(-0.15, -0.08); ctx.lineTo(-0.52, p2y - 0.03);
-      ctx.lineWidth = 0.8 / s;
-      ctx.strokeStyle = "rgba(242,239,232,.30)";
-      ctx.stroke();
-      /* mata celah miring + taring kecil untuk yang dekat/besar */
-      if (s > 26) {
-        ctx.beginPath();
-        ctx.moveTo(-0.095, -0.205); ctx.lineTo(-0.032, -0.255);
-        ctx.moveTo(0.095, -0.205); ctx.lineTo(0.032, -0.255);
-        ctx.lineWidth = 1.7 / s;
-        ctx.lineCap = "round";
-        ctx.strokeStyle = "rgba(242,239,232,.92)";
-        ctx.stroke();
-        if (s > 36) {
-          ctx.fillStyle = "rgba(242,239,232,.92)";
-          ctx.beginPath();
-          ctx.moveTo(-0.052, -0.12); ctx.lineTo(-0.026, -0.12); ctx.lineTo(-0.04, -0.03);
-          ctx.closePath(); ctx.fill();
-          ctx.beginPath();
-          ctx.moveTo(0.052, -0.12); ctx.lineTo(0.026, -0.12); ctx.lineTo(0.04, -0.03);
-          ctx.closePath(); ctx.fill();
-        }
-      }
+      c.quadraticCurveTo(-0.95, v1y + 0.06, -0.84, p1y);
+      c.quadraticCurveTo(-0.68, v1y, -0.52, p2y);
+      c.quadraticCurveTo(-0.36, v2y, -0.20, p3y);
+      c.quadraticCurveTo(-0.10, 0.14, 0, 0.48); /* ekor runcing */
+      c.quadraticCurveTo(0.10, 0.14, 0.20, p3y);
+      c.quadraticCurveTo(0.36, v2y, 0.52, p2y);
+      c.quadraticCurveTo(0.68, v1y, 0.84, p1y);
+      c.quadraticCurveTo(0.95, v1y + 0.06, 1, tipY);
+      c.closePath();
+      return { tipY: tipY, p1y: p1y, p2y: p2y };
     }
+    function makeSprite(f, near){
+      var sp = document.createElement("canvas");
+      sp.width = 288; sp.height = 208;
+      var c = sp.getContext("2d");
+      c.translate(144, 104);
+      c.scale(132, 132);
+      var g = batPath(c, f);
+      c.fillStyle = "#050505";
+      c.fill();
+      c.lineWidth = 3.4 / 132;
+      c.strokeStyle = near ? "rgba(242,239,232,.92)" : "rgba(242,239,232,.55)";
+      c.lineJoin = "round";
+      c.stroke();
+      /* rusuk sayap ala ukiran */
+      c.beginPath();
+      c.moveTo(0.16, -0.18); c.lineTo(0.97, g.tipY + 0.04);
+      c.moveTo(0.16, -0.14); c.lineTo(0.83, g.p1y - 0.03);
+      c.moveTo(0.15, -0.08); c.lineTo(0.52, g.p2y - 0.03);
+      c.moveTo(-0.16, -0.18); c.lineTo(-0.97, g.tipY + 0.04);
+      c.moveTo(-0.16, -0.14); c.lineTo(-0.83, g.p1y - 0.03);
+      c.moveTo(-0.15, -0.08); c.lineTo(-0.52, g.p2y - 0.03);
+      c.lineWidth = 2.1 / 132;
+      c.strokeStyle = "rgba(242,239,232,.30)";
+      c.stroke();
+      /* mata celah miring + taring kecil */
+      c.beginPath();
+      c.moveTo(-0.095, -0.205); c.lineTo(-0.032, -0.255);
+      c.moveTo(0.095, -0.205); c.lineTo(0.032, -0.255);
+      c.lineWidth = 4.4 / 132;
+      c.lineCap = "round";
+      c.strokeStyle = "rgba(242,239,232,.92)";
+      c.stroke();
+      c.fillStyle = "rgba(242,239,232,.92)";
+      c.beginPath();
+      c.moveTo(-0.052, -0.12); c.lineTo(-0.026, -0.12); c.lineTo(-0.04, -0.03);
+      c.closePath(); c.fill();
+      c.beginPath();
+      c.moveTo(0.052, -0.12); c.lineTo(0.026, -0.12); c.lineTo(0.04, -0.03);
+      c.closePath(); c.fill();
+      return sp;
+    }
+    var FRAMES = 12, spritesFar = [], spritesNear = [];
+    for (var fi = 0; fi < FRAMES; fi++) {
+      var ff = Math.sin(fi / FRAMES * Math.PI * 2);
+      spritesFar.push(makeSprite(ff, false));
+      spritesNear.push(makeSprite(ff, true));
+    }
+
+    /* posisi tirai: kisi ber-jitter menutupi seluruh layar */
+    var count = Math.round(Math.max(95, Math.min(175, W * H / 2500)));
+    var cols = Math.max(4, Math.ceil(Math.sqrt(count * W / H)));
+    var rows = Math.ceil(count / cols);
+    var cellW = W / cols, cellH = H / rows;
+    var cells = [];
+    for (var r = 0; r < rows; r++)
+      for (var col = 0; col < cols; col++) cells.push([col, r]);
+    for (var si = cells.length - 1; si > 0; si--) {
+      var sj = Math.floor(Math.random() * (si + 1));
+      var tmp = cells[si]; cells[si] = cells[sj]; cells[sj] = tmp;
+    }
+
+    var bats = [];
+    for (var i = 0; i < count; i++) {
+      var depth = Math.pow(Math.random(), 1.25); /* 0 jauh .. 1 dekat */
+      var size = cellW * (0.58 + depth * 1.05); /* setengah lebar sayap */
+      var fx = (cells[i][0] + 0.5 + (Math.random() * 2 - 1) * 0.34) * cellW;
+      var fy = (cells[i][1] + 0.5 + (Math.random() * 2 - 1) * 0.34) * cellH;
+      /* arah keluar: menjauhi tengah + bias ke atas, seperti tirai tersingkap */
+      var dx = (fx - W / 2) / (W / 2), dy = (fy - H / 2) / (H / 2);
+      var ex = dx * 1.2, ey = dy - 0.9;
+      var el = Math.sqrt(ex * ex + ey * ey) || 1;
+      var dist = Math.max(W, H) * (0.75 + Math.random() * 0.3);
+      var arrive = 0.42 + (1 - fy / H) * 0.38 + Math.random() * 0.18;
+      bats.push({
+        fx: fx, fy: fy,
+        sx: W / 2 + (fx - W / 2) * 0.32 + (Math.random() * 2 - 1) * W * 0.06,
+        sy: H + size + Math.random() * H * 0.28,
+        ex: ex / el * dist, ey: ey / el * dist,
+        size: size, depth: depth,
+        arrive: arrive,
+        hold: arrive + 0.22 + Math.random() * 0.34,
+        exitDur: 0.95 + Math.random() * 0.55,
+        phase: Math.random() * Math.PI * 2,
+        flapSpeed: 16 - depth * 5 + Math.random() * 3,
+        wanderFreq: 2 + Math.random() * 2.4,
+        seed: Math.random() * Math.PI * 2,
+        alpha: 0.72 + depth * 0.28,
+        px: 0, py: 0, started: false
+      });
+    }
+    bats.sort(function(a, b){ return a.size - b.size; });
+
+    function easeOut(p){ return 1 - Math.pow(1 - p, 3); }
+    function easeIn(p){ return p * p * (0.55 + 0.45 * p); }
 
     var start = null, last = null, raf = 0, done = false;
     function finish(){
@@ -937,52 +975,76 @@ form.rsvp .btn{width:100%}
       if (done) return;
       if (start === null) { start = now; last = now; }
       var t = (now - start) / 1000;
-      var dt = Math.min((now - last) / 1000, 0.1);
+      var dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       ctx.clearRect(0, 0, W, H);
+      /* selubung gelap tipis memuncak saat tirai penuh, lalu lenyap */
+      var veil = t < 0.75 ? (t / 0.75) * 0.42
+        : t < 1.25 ? 0.42
+        : Math.max(0, 0.42 * (1 - (t - 1.25) / 1.0));
+      if (veil > 0.004) {
+        ctx.fillStyle = "rgba(0,0,0," + veil.toFixed(3) + ")";
+        ctx.fillRect(0, 0, W, H);
+      }
       var alive = 0;
       for (var i = 0; i < bats.length; i++) {
         var b = bats[i];
-        var age = t - b.delay;
-        if (age < 0) { alive++; continue; }
-        if (b.y < -b.size * 1.2 || age > 3.4) continue;
+        var end = b.hold + b.exitDur;
+        if (t > end) continue;
         alive++;
-        b.phase += dt * b.flapSpeed;
-        var f = Math.sin(b.phase);
-        /* menyebar acak ke kiri-kanan sambil naik */
-        b.vx += Math.sin(t * b.wanderFreq + b.seed) * 300 * dt;
-        b.vx += (b.x < W / 2 ? -1 : 1) * 34 * dt;
-        b.vx *= (1 - 0.55 * dt);
-        b.x += b.vx * dt;
-        b.y += b.vy * dt + f * 26 * dt;
-        var fadeIn = Math.min(age / 0.14, 1);
-        var fadeOut = Math.min(Math.max(b.y / (H * 0.16), 0), 1);
-        var a = b.alpha * fadeIn * (0.25 + 0.75 * fadeOut);
-        if (a <= 0.01) continue;
+        b.phase += b.flapSpeed * dt;
+        var x, y, fade = 1;
+        if (t < b.arrive) {
+          /* menyembur naik dari bawah menuju posisi tirai */
+          var p = easeOut(Math.max(0, t / b.arrive));
+          x = b.sx + (b.fx - b.sx) * p + Math.sin(p * Math.PI + b.seed) * 14 * (1 - p);
+          y = b.sy + (b.fy - b.sy) * p;
+          fade = Math.min(t / 0.12, 1);
+        } else if (t < b.hold) {
+          /* tirai penuh: melayang mengepak di tempat */
+          x = b.fx + Math.sin(t * b.wanderFreq + b.seed) * 7;
+          y = b.fy + Math.cos(t * b.wanderFreq * 1.3 + b.seed) * 6;
+        } else {
+          /* menyebar beterbangan keluar membuka undangan */
+          var q = (t - b.hold) / b.exitDur;
+          var e = easeIn(q);
+          x = b.fx + b.ex * e + Math.sin(t * b.wanderFreq + b.seed) * 10 * q;
+          y = b.fy + b.ey * e + Math.cos(t * b.wanderFreq * 1.3 + b.seed) * 8 * q;
+          fade = q < 0.62 ? 1 : Math.max(0, 1 - (q - 0.62) / 0.38);
+        }
+        var a = b.alpha * fade;
+        if (a <= 0.01) { b.px = x; b.py = y; continue; }
+        var tilt = b.started
+          ? Math.max(-0.45, Math.min(0.45, (x - b.px) * 0.016))
+          : 0;
+        b.px = x; b.py = y; b.started = true;
+        var idx = Math.floor(((b.phase % (Math.PI * 2)) / (Math.PI * 2)) * FRAMES) % FRAMES;
+        var sp = b.depth > 0.45 ? spritesNear[idx] : spritesFar[idx];
+        var w = b.size * 2.18, h = w * (208 / 288);
         ctx.save();
         ctx.globalAlpha = a;
-        ctx.translate(b.x, b.y);
-        ctx.rotate(Math.max(-0.42, Math.min(0.42, b.vx * 0.0011)) +
-                   Math.sin(t * b.wanderFreq + b.seed) * 0.07);
-        ctx.scale(b.size, b.size);
-        drawBat(b, f);
+        ctx.translate(x, y);
+        ctx.rotate(tilt + Math.sin(t * b.wanderFreq + b.seed) * 0.06);
+        ctx.drawImage(sp, -w / 2, -h / 2, w, h);
         ctx.restore();
       }
-      if (alive > 0 && t < 3.9) { raf = requestAnimationFrame(frame); }
+      if (alive > 0 && t < 3.6) { raf = requestAnimationFrame(frame); }
       else { clearTimeout(safety); finish(); }
     }
     raf = requestAnimationFrame(frame);
+    return true;
   }
 
   $("#openBtn").addEventListener("click", function(){
     if (opened) return;
     opened = true;
-    launchBats();
-    cover.classList.add("open");
+    var bats = launchBats();
+    /* sampul bergeser di balik tirai kelelawar saat kawanan paling padat */
+    setTimeout(function(){ cover.classList.add("open"); }, bats ? 650 : 0);
     document.documentElement.classList.remove("locked");
     musicBtn.classList.add("show");
     audio.play().catch(function(){});
-    setTimeout(function(){ cover.style.display = "none"; }, 1100);
+    setTimeout(function(){ cover.style.display = "none"; }, bats ? 1800 : 1100);
     window.scrollTo(0, 0);
   });
   musicBtn.addEventListener("click", function(){
